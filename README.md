@@ -172,4 +172,16 @@ Detailed per-intent output is written to `evals/results.json`.
 - **G3** Live order tracking pushed into chat via SSE ✅
 - **Bonus** Voice ordering (Web Speech STT + TTS toggle), Hinglish support, Group Order share links, time-of-day suggestions ✅
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for system diagrams, confirmation ID design, and defense-in-depth details.
+---
+
+## AI Usage Log
+
+| Stage | AI Tool / Assistant | What It Was Used For | Human Verification & Changes |
+| --- | --- | --- | --- |
+| Architecture & Planning | Antigravity | Designing the three-layer architecture (Commerce API, Streamable HTTP MCP server, Genie agent), SQLite schema, and confirmation ID security model | Verified dataset fields (`R001`–`R120`, `D0001`–`D3000`), required tool names, and `POST /api/eval/token` contract |
+| Backend & MCP Server | Antigravity | Scaffolding Express 5 routes, `node:sqlite` DB/seeder, `scrypt`/SHA-256 auth, guardrails, prompt-injection sanitizer, order simulator, and `@modelcontextprotocol/sdk` `/mcp` handler | Reviewed TypeScript strict compilation (`tsc`), fixed `reply` variable shadowing and `matchedRest` union typing in `agent.ts` |
+| Genie Web App | Antigravity | Scaffolding React + Vite + Tailwind UI (`ChatPanel`, `CartPanel`, `ExploreView`, `OrdersView`, `GroupOrderModal`, `ToolTrace`, `AuthModal`, `ProfileDrawer`) | Built cleanly with `vite build` (0 errors) and smoke-tested SPA serving |
+| Tests & Evals | Antigravity | Writing `tests/run-tests.ts` (real Streamable HTTP MCP client) and `evals/run-evals.ts` (40-intent harness) | Verified 10/10 tests pass, audited `evals/results.json` to confirm 0 constraint violations, and confirmed honest handling of missing dishes in Delhi/Pune and strict ₹150 total budgets in Mumbai/Hyderabad |
+| Documentation | Antigravity | Drafting `README.md` and `ARCHITECTURE.md` including Mermaid diagrams, API contract, and trade-offs | Audited checklist against actual repo files and eval output before publishing |
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for system diagrams, confirmation ID design, data model, and engineering trade-offs.

@@ -102,3 +102,15 @@ At `/mcp`, each authenticated HTTP request instantiates a fresh `McpServer` boun
 ### 6. LLM Provider Strategy
 
 Genie supports any tool-calling LLM via environment variables (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY`). When no external API key is configured, it automatically uses the built-in **Local MCP Planner**, which executes the exact same Zod-validated MCP tools and guardrails with zero external cost and deterministic reliability.
+
+### 7. Key Trade-offs
+
+| Decision | Chosen Option | Alternative Considered | Trade-off |
+| --- | --- | --- | --- |
+| **Database** | Built-in `node:sqlite` (WAL mode) | Postgres (Neon / Supabase) / MongoDB | Zero external infra or native compile issues on Windows/fresh clones; auto-seeds on boot. Trade-off: single-node file storage (ephemeral unless a persistent disk is attached); documented repository boundaries make swapping to Postgres straightforward. |
+| **MCP Transport Session Model** | Stateless per-request `McpServer` + `StreamableHTTPServerTransport` | Stateful long-lived session map | Eliminates cross-user state leakage and orphaned session memory leaks, and works cleanly with automated test harnesses. Trade-off: slightly more per-request setup overhead (negligible at ~14 ms avg latency). |
+| **Agent Execution Mode** | Live LLM tool-calling with `local-mcp-planner-v1` fallback | LLM-only | Guarantees the app and 40-intent eval run out-of-the-box with $0 cost and deterministic guardrails even without API keys. Trade-off: the local planner handles structured patterns and Hinglish well, whereas free-form phrasing benefits from enabling Gemini/Groq/OpenAI. |
+| **Budget Checking** | Enforce against final payable total (`subtotal + 5% GST + ₹29 delivery`) | Filter by base dish price only | Prevents budget-trap violations where a ₹134 dish exceeds ₹150 at checkout. Trade-off: fewer dishes qualify under very tight caps (e.g., Mumbai/Hyderabad desserts under ₹150 honestly return closest alternatives instead of exceeding budget). |
+| **Prompt-Injection Defense** | Seed-time regex/sentence sanitizer + structural code guardrails | LLM-only system prompt warnings | Neutralizes known directive patterns immediately and guarantees injected text can never skip confirmation or hijack addresses even if a novel injection slips past the sanitizer. Trade-off: regex flags could rarely over-strip a restaurant sentence containing directive words like `"Important:"`. |
+| **Real-Time Updates** | Server-Sent Events (SSE) | WebSockets | Simpler unidirectional push (works smoothly over standard HTTP proxies and `EventSource`), ideal for order status updates and token streaming. Trade-off: not bidirectional, so user messages go over standard `POST` requests. |
+| **Confirmation Tokens** | Server-side SHA-256 `cart_hash` + single-use DB row | Signed stateless JWT confirmation token | Enables strict single-use revocation (`used_at`) and immediate DB-level invalidation on reuse or tampering. Trade-off: requires one DB read/write inside the `BEGIN IMMEDIATE` transaction at `place_order`. |
